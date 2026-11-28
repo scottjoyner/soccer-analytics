@@ -1,8 +1,13 @@
 import numpy as np
 import pytest
 
-from soccer_edge.models.calibration import confidence_bins, temperature_scale_logits
-from soccer_edge.models.metrics import classification_accuracy, multiclass_brier_score, multiclass_log_loss, score_classification
+# scikit-learn is an optional dependency of the wider model stack. Skip this
+# module cleanly when it is absent instead of failing test collection; when it
+# is installed, every test below runs and asserts as usual.
+pytest.importorskip("sklearn")
+
+from soccer_edge.models.calibration import confidence_bins, temperature_scale_logits  # noqa: E402
+from soccer_edge.models.metrics import classification_accuracy, multiclass_brier_score, multiclass_log_loss, score_classification  # noqa: E402
 
 
 def test_classification_metrics() -> None:
