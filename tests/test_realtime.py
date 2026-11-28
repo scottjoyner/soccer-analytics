@@ -76,6 +76,21 @@ def test_elo_drift_win_prob_sums_to_one() -> None:
     assert p[0] > p[2]  # home dominates
 
 
+def test_elo_drift_win_prob_stays_valid_when_one_side_dominates() -> None:
+    # With default priors a fully dominant side used to produce a negative
+    # probability for the other side (0.3 - 0.5 = -0.2).
+    for signals in ((1.0, 1.0, 1.0, 1.0), (0.0, 0.0, 0.0, 0.0)):
+        possession, territory, pressure, xt_proxy = signals
+        live = LiveMatchState(
+            window_start=0, window_end=1, n_frames=1, n_player=11, n_ball=1,
+            possession_share=possession, territory=territory, pressure_rate=pressure,
+            xt_proxy=xt_proxy, ball_center_x=territory, ball_center_y=0.5,
+        )
+        p = elo_drift_win_prob(live)
+        assert np.isclose(p.sum(), 1.0)
+        assert np.all(p >= 0.0) and np.all(p <= 1.0)
+
+
 def test_live_win_probability_smoothing_and_expected() -> None:
     wp = LiveWinProbability(WinProbConfig(method="elo", smoothing=0.5, min_observations=1))
     home_live = LiveMatchState(
