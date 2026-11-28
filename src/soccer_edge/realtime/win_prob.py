@@ -74,11 +74,22 @@ def elo_drift_win_prob(
     home_ev = float(min(1.0, max(0.0, home_ev)))
     away_ev = float(min(1.0, max(0.0, away_ev)))
 
-    raw_home = prior_home + 0.5 * (home_ev - away_ev)
-    raw_away = prior_away + 0.5 * (away_ev - home_ev)
-    raw_draw = prior_draw
-    total = raw_home + raw_away + raw_draw
-    return np.array([raw_home / total, raw_draw / total, raw_away / total])
+    raw = np.array(
+        [
+            prior_home + 0.5 * (home_ev - away_ev),
+            prior_draw,
+            prior_away + 0.5 * (away_ev - home_ev),
+        ],
+        dtype=float,
+    )
+    # The drift can push a side below zero (e.g. a fully dominant home side with
+    # the default priors gives 0.3 - 0.5 = -0.2 for away). Clip before normalizing
+    # so the result is always a valid probability vector.
+    raw = np.maximum(raw, 0.0)
+    total = float(raw.sum())
+    if total <= 0.0:
+        return np.full(3, 1.0 / 3.0)
+    return raw / total
 
 
 class LiveWinProbability:
