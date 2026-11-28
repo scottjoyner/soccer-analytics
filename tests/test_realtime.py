@@ -20,6 +20,14 @@ def _det(frame_idx, cls, x, conf=0.9):
     return Detection(frame_idx=frame_idx, class_name=cls, confidence=conf, x1=float(x), y1=500.0, x2=float(x) + 40, y2=540.0)
 
 
+def _live_state(possession, territory, pressure, xt_proxy):
+    return LiveMatchState(
+        window_start=0, window_end=1, n_frames=1, n_player=11, n_ball=1,
+        possession_share=possession, territory=territory, pressure_rate=pressure,
+        xt_proxy=xt_proxy, ball_center_x=territory, ball_center_y=0.5,
+    )
+
+
 def test_realtime_state_matches_tracks_across_frames() -> None:
     st = RealtimeState()
     s1 = st.ingest(0, 0.0, [_det(0, "player", 100), _det(0, "ball", 120)])
@@ -89,6 +97,89 @@ def test_elo_drift_win_prob_stays_valid_when_one_side_dominates() -> None:
         p = elo_drift_win_prob(live)
         assert np.isclose(p.sum(), 1.0)
         assert np.all(p >= 0.0) and np.all(p <= 1.0)
+
+
+def test_elo_drift_win_prob_clips_dominant_side_before_normalizing() -> None:
+    # Home raw = [1.0, 0.2, -0.2] and away raw = [0.0, 0.2, 0.8] with the
+    # default priors. Negative mass must be clipped to zero before the sum is
+    # used as the denominator, otherwise the vector cannot be a probability.
+    home = elo_drift_win_prob(_live_state(1.0, 1.0, 1.0, 1.0))
+    away = elo_drift_win_prob(_live_state(0.0, 0.0, 0.0, 0.0))
+    assert np.allclose(home, [5.0 / 6.0, 1.0 / 6.0, 0.0])
+    assert np.allclose(away, [0.0, 0.2, 0.8])
+    assert home[2] >= 0.0 and away[0] >= 0.0
+
+
+def test_elo_drift_win_prob_zero_drift_boundary_is_continuous() -> None:
+    # A side's raw mass crossing zero from below must not make the result jump:
+    # clipping at zero is the limit of an unclipped positive value approaching 0.
+    dominant_home = _live_state(1.0, 1.0, 1.0, 1.0)
+    exact = elo_drift_win_prob(dominant_home, prior_home=0.5, prior_draw=0.2, prior_away=0.5)
+    below = elo_drift_win_prob(dominant_home, prior_home=0.5, prior_draw=0.2, prior_away=0.499)
+    above = elo_drift_win_prob(dominant_home, prior_home=0.5, prior_draw=0.2, prior_away=0.501)
+    assert np.allclose(exact, below)
+    assert np.isclose(exact[2], 0.0)
+    assert above[2] > 0.0
+
+    dominant_away = _live_state(0.0, 0.0, 0.0, 0.0)
+    exact = elo_drift_win_prob(dominant_away, prior_home=0.5, prior_draw=0.2, prior_away=0.5)
+    below = elo_drift_win_prob(dominant_away, prior_home=0.499, prior_draw=0.2, prior_away=0.5)
+    above = elo_drift_win_prob(dominant_away, prior_home=0.501, prior_draw=0.2, prior_away=0.5)
+    assert np.allclose(exact, below)
+    assert np.isclose(exact[0], 0.0)
+    assert above[0] > 0.0
+
+    for p in (exact, below, above):
+        assert np.isclose(p.sum(), 1.0)
+        assert np.all(p >= 0.0) and np.all(p <= 1.0)
+
+
+def test_elo_drift_win_prob_zero_total_returns_uniform() -> None:
+    # Everything clipped away (or a degenerate balanced state with zero priors)
+    # must still return a valid probability vector rather than divide by zero.
+    balanced = _live_state(0.5, 0.5, 0.0, 1.0)  # home_ev == away_ev
+    for state, priors in (
+        (balanced, (0.0, 0.0, 0.0)),
+        (_live_state(1.0, 1.0, 1.0, 1.0), (-1.0, -1.0, -1.0)),
+    ):
+        p = elo_drift_win_prob(state, prior_home=priors[0], prior_draw=priors[1], prior_away=priors[2])
+        assert np.allclose(p, 1.0 / 3.0)
+
+
+def test_elo_drift_win_prob_valid_across_signal_and_prior_grid() -> None:
+    signals = [
+        (-0.1, -0.1, -0.1, -0.1),  # out-of-range inputs are clamped to [0, 1]
+        (0.0, 0.0, 0.0, 0.0),
+        (0.25, 0.75, 0.5, 0.2),
+        (0.5, 0.5, 0.5, 0.5),
+        (0.75, 0.25, 1.0, 0.8),
+        (1.0, 1.0, 1.0, 1.0),
+        (1.2, 1.2, 1.2, 1.2),
+    ]
+    priors = [(0.5, 0.2, 0.3), (0.9, 0.1, 0.0), (0.0, 0.1, 0.9), (0.5, 0.5, 0.0)]
+    for values in signals:
+        state = _live_state(*values)
+        for prior_home, prior_draw, prior_away in priors:
+            p = elo_drift_win_prob(state, prior_home=prior_home, prior_draw=prior_draw, prior_away=prior_away)
+            assert p.shape == (3,)
+            assert np.all(np.isfinite(p))
+            assert np.isclose(p.sum(), 1.0)
+            assert np.all(p >= 0.0) and np.all(p <= 1.0)
+
+
+def test_live_win_probability_smoothing_valid_after_dominant_swings() -> None:
+    wp = LiveWinProbability(WinProbConfig(method="elo", smoothing=0.5, min_observations=1))
+    for state in (
+        _live_state(1.0, 1.0, 1.0, 1.0),
+        _live_state(1.0, 1.0, 1.0, 1.0),
+        _live_state(0.0, 0.0, 0.0, 0.0),
+        _live_state(0.0, 0.0, 0.0, 0.0),
+    ):
+        p = wp.update(state)
+        assert np.isclose(p.sum(), 1.0)
+        assert np.all(p >= 0.0) and np.all(p <= 1.0)
+    assert np.isclose(wp.current.sum(), 1.0)
+    assert wp.expected_winner() == "away"
 
 
 def test_live_win_probability_smoothing_and_expected() -> None:
