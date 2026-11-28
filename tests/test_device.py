@@ -1,6 +1,12 @@
-import torch
+import pytest
 
-from soccer_edge.models.device import resolve_device
+# torch is an optional dependency of the model stack. Skip this module cleanly
+# when it is absent; all tests run normally when it is installed.
+pytest.importorskip("torch")
+
+import torch  # noqa: E402
+
+from soccer_edge.models.device import resolve_device  # noqa: E402
 
 
 def test_resolve_device_preferred_is_honored() -> None:
