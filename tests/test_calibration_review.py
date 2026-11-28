@@ -9,6 +9,11 @@ def test_probability_columns_sorted() -> None:
     assert probability_columns(frame) == ["prob_0", "prob_1", "prob_2"]
 
 
+def test_probability_columns_ignore_label_metadata() -> None:
+    frame = pd.DataFrame(columns=["prob_2", "prob_label_0", "prob_0", "prob_1"])
+    assert probability_columns(frame) == ["prob_0", "prob_1", "prob_2"]
+
+
 def test_build_calibration_review() -> None:
     frame = pd.DataFrame(
         [

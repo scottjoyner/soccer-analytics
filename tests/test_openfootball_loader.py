@@ -5,7 +5,11 @@ from soccer_edge.ingest.openfootball_loader import load_openfootball, parse_scor
 
 def test_parse_score_from_openfootball_mapping() -> None:
     assert parse_score({"ft": [2, 1]}) == (2, 1)
+    assert parse_score({"ft": [0, 0]}) == (0, 0)
     assert parse_score({"home": 0, "away": 0}) == (0, 0)
+    assert parse_score({"home": 0, "away": 2}) == (0, 2)
+    assert parse_score({"ft": {"home": 0, "away": 0}}) == (0, 0)
+    assert parse_score({"fulltime": {"team1": 0, "team2": 1}}) == (0, 1)
 
 
 def test_load_openfootball_json_repo_shape(tmp_path) -> None:

@@ -27,13 +27,14 @@ def test_normalize_per_90_series() -> None:
 
 
 def test_expected_starter_flag_present() -> None:
-    lineup = pd.DataFrame({"player_id": ["A", "B", "C"]})
+    lineup = pd.DataFrame({"player_id": ["A", "B", "C"], "is_expected_starter": [1.0, 1.0, 0.0]})
     assert expected_starter_flag(lineup, "B") == 1.0
 
 
 def test_expected_starter_flag_absent() -> None:
-    lineup = pd.DataFrame({"player_id": ["A", "B", "C"]})
-    assert expected_starter_flag(lineup, "Z") == 0.0
+    lineup = pd.DataFrame({"player_id": ["A", "B", "C"], "is_expected_starter": [1.0, 1.0, 0.0]})
+    assert expected_starter_flag(lineup, "C") == 0.0  # explicitly listed as a non-starter
+    assert expected_starter_flag(lineup, "Z") == 0.5  # not in the lineup at all: unknown
 
 
 def test_expected_starter_flag_missing_lineup() -> None:
@@ -42,14 +43,21 @@ def test_expected_starter_flag_missing_lineup() -> None:
     assert expected_starter_flag(pd.DataFrame({"other": [1]}), "A", player_column="player_id") == 0.5
 
 
+def test_expected_starter_flag_unknown_without_lineup_evidence() -> None:
+    # A bare id list is a squad list, not an XI, so the starter flag stays unknown.
+    assert expected_starter_flag(pd.DataFrame({"player_id": ["A", "B"]}), "B") == 0.5
+
+
 def test_player_match_stats_adds_per_90_and_starter() -> None:
     events = pd.DataFrame(
         [
-            {"match_id": 1, "player": {"name": "A"}, "team": {"name": "Home"}, "type": {"name": "Shot"}, "shot": {"outcome": {"name": "Goal"}}, "minute": 45},
-            {"match_id": 1, "player": {"name": "A"}, "team": {"name": "Home"}, "type": {"name": "Pass"}, "pass": {}, "minute": 46},
+            {"match_id": 1, "player": {"name": "A"}, "team": {"name": "Home"}, "type": {"name": "Shot"}, "shot": {"outcome": {"name": "Goal"}}, "minute": 45, "minutes_played": 46},
+            {"match_id": 1, "player": {"name": "A"}, "team": {"name": "Home"}, "type": {"name": "Pass"}, "pass": {}, "minute": 46, "minutes_played": 46},
         ]
     )
-    lineup = pd.DataFrame({"player_id": ["A"]})
+    # Events carry a player name but no player id, so the lineup must carry a
+    # matching name for the starter flag to be joined onto the stats row.
+    lineup = pd.DataFrame({"player_id": ["A"], "player_name": ["A"], "is_expected_starter": [1.0]})
     stats = build_player_match_stats(events, lineup=lineup)
     row = stats[stats["player_name"] == "A"].iloc[0]
     assert round(row["goals_per_90"], 4) == round(1 / 46 * 90, 4)
@@ -60,14 +68,28 @@ def test_player_match_stats_adds_per_90_and_starter() -> None:
 def test_player_aggregates_per_90() -> None:
     stats = pd.DataFrame(
         [
-            {"match_id": 1, "player_name": "A", "team_name": "Home", "goals": 1, "shots": 2, "max_minute": 45},
-            {"match_id": 2, "player_name": "A", "team_name": "Home", "goals": 1, "shots": 0, "max_minute": 90},
+            {"match_id": 1, "player_name": "A", "team_name": "Home", "goals": 1, "shots": 2, "max_minute": 45, "minutes_played": 45},
+            {"match_id": 2, "player_name": "A", "team_name": "Home", "goals": 1, "shots": 0, "max_minute": 90, "minutes_played": 90},
         ]
     )
     agg = build_player_aggregates(stats)
     a = agg[agg["player_name"] == "A"].iloc[0]
     assert a["total_minutes"] == 135
     assert round(a["goals_per_90"], 4) == round(2 / 135 * 90, 4)
+
+
+def test_player_aggregates_observed_minutes_without_playing_time() -> None:
+    stats = pd.DataFrame(
+        [
+            {"match_id": 1, "player_name": "A", "team_name": "Home", "goals": 1, "max_minute": 45},
+            {"match_id": 2, "player_name": "A", "team_name": "Home", "goals": 1, "max_minute": 90},
+        ]
+    )
+    agg = build_player_aggregates(stats)
+    a = agg[agg["player_name"] == "A"].iloc[0]
+    assert a["observed_event_minutes"] == 135
+    assert round(a["goals_per_observed90"], 4) == round(2 / 135 * 90, 4)
+    assert "total_minutes" not in agg.columns
 
 
 def test_aggregate_roster_to_team() -> None:
