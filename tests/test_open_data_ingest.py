@@ -1,10 +1,16 @@
 import pandas as pd
+import pytest
 from typer.testing import CliRunner
 
-from soccer_edge.cli import app
-from soccer_edge.ingest.football_data_loader import load_football_data, normalize_football_data_frame
-from soccer_edge.ingest.openfootball_loader import load_openfootball, normalize_openfootball_frame, parse_score
-from soccer_edge.ingest.processed_tables import write_football_data_processed, write_openfootball_processed
+# The CLI eagerly imports the optional settings and scikit-learn model stack.
+# Skip cleanly when those extras are absent; all tests run when they are present.
+pytest.importorskip("pydantic_settings")
+pytest.importorskip("sklearn")
+
+from soccer_edge.cli import app  # noqa: E402
+from soccer_edge.ingest.football_data_loader import load_football_data, normalize_football_data_frame  # noqa: E402
+from soccer_edge.ingest.openfootball_loader import load_openfootball, normalize_openfootball_frame, parse_score  # noqa: E402
+from soccer_edge.ingest.processed_tables import write_football_data_processed, write_openfootball_processed  # noqa: E402
 
 runner = CliRunner()
 

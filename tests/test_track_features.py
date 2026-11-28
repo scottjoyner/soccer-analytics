@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import pytest
 
 from soccer_edge.video.track_features import (
     FEATURE_COLUMNS,
@@ -34,6 +35,7 @@ def test_build_match_track_features_empty() -> None:
 
 
 def test_build_track_dataset_labels() -> None:
+    pytest.importorskip("sklearn")
     results = pd.DataFrame([{"match_id": "M1", "home_score": 2, "away_score": 1}])
     dets = pd.DataFrame([
         _det(0, "sports ball", 100, 100, 120, 120),
@@ -47,6 +49,7 @@ def test_build_track_dataset_labels() -> None:
 
 
 def test_evaluate_match_predictor_returns_metrics() -> None:
+    pytest.importorskip("sklearn")
     rng = np.random.default_rng(0)
     n = 60
     frame = pd.DataFrame(

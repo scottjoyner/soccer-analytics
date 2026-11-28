@@ -1,6 +1,10 @@
 import pandas as pd
+import pytest
 
-from soccer_edge.models.markdown_report import dataframe_to_markdown, write_model_markdown_report
+# pandas.to_markdown needs the optional tabulate package; skip cleanly when absent.
+pytest.importorskip("tabulate")
+
+from soccer_edge.models.markdown_report import dataframe_to_markdown, write_model_markdown_report  # noqa: E402
 
 
 def test_dataframe_to_markdown() -> None:

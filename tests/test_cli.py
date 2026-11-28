@@ -3,8 +3,13 @@ import pandas as pd
 import pytest
 from typer.testing import CliRunner
 
-from soccer_edge.cli import app
-from soccer_edge.models.torch_optional import torch
+# The CLI eagerly imports the optional settings and scikit-learn model stack.
+# Skip cleanly when those extras are absent; all tests run when they are present.
+pytest.importorskip("pydantic_settings")
+pytest.importorskip("sklearn")
+
+from soccer_edge.cli import app  # noqa: E402
+from soccer_edge.models.torch_optional import torch  # noqa: E402
 
 runner = CliRunner()
 

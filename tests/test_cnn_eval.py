@@ -5,12 +5,21 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from soccer_edge.evaluation import cnn_eval
-from soccer_edge.evaluation.cnn_eval import (
+# scikit-learn is an optional dependency of the model stack. Skip this module
+# cleanly when it is absent; all tests run normally when it is installed.
+pytest.importorskip("sklearn")
+
+# torch is an optional dependency of the model stack. Skip this module before
+# defining torch-backed helpers when it is absent; all tests run normally when
+# it is installed.
+pytest.importorskip("torch")
+
+from soccer_edge.evaluation import cnn_eval  # noqa: E402
+from soccer_edge.evaluation.cnn_eval import (  # noqa: E402
     evaluate_cnn_out_of_sample,
     evaluate_cnn_repeated_cv,
 )
-from soccer_edge.models.torch_optional import torch
+from soccer_edge.models.torch_optional import torch  # noqa: E402
 
 
 class _TrivialModel(torch.nn.Module):

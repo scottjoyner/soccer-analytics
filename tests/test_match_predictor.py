@@ -2,7 +2,11 @@ import pandas as pd
 import pytest
 from pathlib import Path
 
-from soccer_edge.pipeline.match_predictor import (
+# scikit-learn is an optional dependency of the model stack. Skip this module
+# cleanly when it is absent; all tests run normally when it is installed.
+pytest.importorskip("sklearn")
+
+from soccer_edge.pipeline.match_predictor import (  # noqa: E402
     aggregate_video_features,
     build_prediction_dataset_multi,
     derive_winner_label,

@@ -34,6 +34,7 @@ def test_run_yolo_detection_refuses_missing_manifest_row(tmp_path) -> None:
 
 
 def test_run_yolo_detection_allows_explicit_bypass_flag(tmp_path) -> None:
+    pytest.importorskip("ultralytics")
     # Callers processing synthetic/pre-approved frames may opt out; the gate no-ops and
     # the function proceeds (it will still fail later if the model/path is invalid, but
     # the rights gate is the thing under test here). A missing local input still fails
