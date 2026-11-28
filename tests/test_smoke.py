@@ -1,6 +1,11 @@
-from soccer_edge import __version__
-from soccer_edge.config import get_settings
-from soccer_edge.ingest.video_discovery import build_candidate
+import pytest
+
+# pydantic-settings is an optional dependency of the CLI config layer.
+pytest.importorskip("pydantic_settings")
+
+from soccer_edge import __version__  # noqa: E402
+from soccer_edge.config import get_settings  # noqa: E402
+from soccer_edge.ingest.video_discovery import build_candidate  # noqa: E402
 
 
 def test_version() -> None:

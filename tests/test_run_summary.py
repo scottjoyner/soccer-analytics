@@ -1,6 +1,10 @@
 import pandas as pd
+import pytest
 
-from soccer_edge.models.run_summary import write_run_summary
+# pandas.to_markdown needs the optional tabulate package; skip cleanly when absent.
+pytest.importorskip("tabulate")
+
+from soccer_edge.models.run_summary import write_run_summary  # noqa: E402
 
 
 def test_write_run_summary(tmp_path) -> None:

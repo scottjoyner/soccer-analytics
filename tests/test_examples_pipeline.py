@@ -1,6 +1,12 @@
 from pathlib import Path
 
-from soccer_edge.example_pipeline import run_tiny_example_pipeline
+import pytest
+
+# scikit-learn is an optional dependency of the model stack. Skip this module
+# cleanly when it is absent; all tests run normally when it is installed.
+pytest.importorskip("sklearn")
+
+from soccer_edge.example_pipeline import run_tiny_example_pipeline  # noqa: E402
 
 
 def test_run_tiny_pipeline(tmp_path) -> None:

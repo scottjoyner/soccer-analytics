@@ -2,10 +2,16 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import cv2
-from pathlib import Path
+# opencv-python, pydantic-settings and scikit-learn are optional extras used by
+# the capture tests and the CLI they import. Skip cleanly when any is absent.
+pytest.importorskip("cv2")
+pytest.importorskip("pydantic_settings")
+pytest.importorskip("sklearn")
 
-from soccer_edge.capture import (
+import cv2  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+from soccer_edge.capture import (  # noqa: E402
     _require_rights,
     build_capture_row,
     capture_and_detect,
@@ -14,16 +20,16 @@ from soccer_edge.capture import (
     capture_webcam_video,
     parse_region,
 )
-from soccer_edge.video.manifest import (
+from soccer_edge.video.manifest import (  # noqa: E402
     VideoManifestRow,
     append_manifest_row,
     read_video_manifest,
     validate_processable_video,
 )
 
-from typer.testing import CliRunner
+from typer.testing import CliRunner  # noqa: E402
 
-from soccer_edge.cli import app
+from soccer_edge.cli import app  # noqa: E402
 
 runner = CliRunner()
 

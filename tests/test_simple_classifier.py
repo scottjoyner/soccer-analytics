@@ -1,7 +1,11 @@
 import pandas as pd
 import pytest
 
-from soccer_edge.models.simple_classifier import fit_simple_classifier
+# scikit-learn is an optional dependency of the model stack. Skip this module
+# cleanly when it is absent; all tests run normally when it is installed.
+pytest.importorskip("sklearn")
+
+from soccer_edge.models.simple_classifier import fit_simple_classifier  # noqa: E402
 
 
 def test_fit_simple_classifier(tmp_path) -> None:

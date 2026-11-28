@@ -1,7 +1,12 @@
 import numpy as np
 import pandas as pd
+import pytest
 
-from soccer_edge.evaluation.match_eval import repeated_cv_match_predictor
+# scikit-learn is an optional dependency of the model stack. Skip this module
+# cleanly when it is absent; all tests run normally when it is installed.
+pytest.importorskip("sklearn")
+
+from soccer_edge.evaluation.match_eval import repeated_cv_match_predictor  # noqa: E402
 
 
 def _dummy_frame(n=60, seed=0):
