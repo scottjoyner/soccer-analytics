@@ -1,3 +1,4 @@
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -16,7 +17,9 @@ class CalibrationReview:
 
 
 def probability_columns(frame: pd.DataFrame) -> list[str]:
-    columns = [column for column in frame.columns if column.startswith("prob_")]
+    # Only numeric-indexed columns hold probabilities; e.g. school-project predictions
+    # also carry prob_label_<idx> metadata columns that must not be scored as numbers.
+    columns = [column for column in frame.columns if re.fullmatch(r"prob_\d+", column)]
     return sorted(columns, key=lambda item: int(item.split("_")[1]))
 
 

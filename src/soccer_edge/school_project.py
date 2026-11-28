@@ -153,7 +153,9 @@ def fit_candidate(train: pd.DataFrame, feature_columns: list[str], label_column:
     model = Pipeline(
         steps=[
             ("scale", StandardScaler()),
-            ("classifier", LogisticRegression(C=c_value, max_iter=1000, multi_class="auto")),
+            # multi_class="auto" was the default before it was removed in newer
+            # scikit-learn releases; omitting it keeps behaviour identical across versions.
+            ("classifier", LogisticRegression(C=c_value, max_iter=1000)),
         ]
     )
     model.fit(train[feature_columns], train[label_column])

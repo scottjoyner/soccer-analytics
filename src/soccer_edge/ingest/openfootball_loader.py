@@ -30,14 +30,31 @@ def _to_str(raw: object) -> str:
     return str(raw).strip()
 
 
+def _first_score_value(raw: dict[str, Any], keys: tuple[str, ...]) -> Any:
+    """Return the first present non-null value; 0 is a valid score, not a fallback."""
+
+    for key in keys:
+        if key in raw and raw[key] is not None:
+            return raw[key]
+    return None
+
+
 def _score_from_mapping(raw: dict[str, Any]) -> tuple[int | None, int | None]:
     for key in ("ft", "full_time", "fulltime"):
-        value = raw.get(key)
+        if key not in raw:
+            continue
+        value = raw[key]
         if isinstance(value, list | tuple) and len(value) >= 2:
             return _coerce_int(value[0]), _coerce_int(value[1])
         if isinstance(value, dict):
-            return _coerce_int(value.get("home") or value.get("team1")), _coerce_int(value.get("away") or value.get("team2"))
-    return _coerce_int(raw.get("home") or raw.get("team1")), _coerce_int(raw.get("away") or raw.get("team2"))
+            return (
+                _coerce_int(_first_score_value(value, ("home", "team1"))),
+                _coerce_int(_first_score_value(value, ("away", "team2"))),
+            )
+    return (
+        _coerce_int(_first_score_value(raw, ("home", "team1"))),
+        _coerce_int(_first_score_value(raw, ("away", "team2"))),
+    )
 
 
 def _coerce_int(raw: object) -> int | None:

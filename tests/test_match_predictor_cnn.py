@@ -1,6 +1,8 @@
 import pandas as pd
 import pytest
 
+from soccer_edge.models.torch_optional import torch
+
 # scikit-learn is an optional dependency of the model stack. Skip this module
 # cleanly when it is absent; all tests run normally when it is installed.
 pytest.importorskip("sklearn")
@@ -26,6 +28,8 @@ def test_frame_occupancy_grid_shape_and_counts() -> None:
 
 
 def test_train_match_predictor_cnn_produces_npz_and_model(tmp_path) -> None:
+    if torch is None:
+        pytest.skip("torch is optional; install requirements-ml.txt")
     results = pd.DataFrame(
         [
             {"match_id": "m1", "home_score": 2, "away_score": 1},

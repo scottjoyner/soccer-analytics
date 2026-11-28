@@ -1,6 +1,14 @@
 import pandas as pd
+import pytest
 
-from soccer_edge.school_project import DEFAULT_FEATURE_COLUMNS, calibration_ready_predictions, run_school_project
+# The school project workflow depends on scikit-learn; skip cleanly when absent.
+pytest.importorskip("sklearn")
+
+from soccer_edge.school_project import (  # noqa: E402
+    DEFAULT_FEATURE_COLUMNS,
+    calibration_ready_predictions,
+    run_school_project,
+)
 
 
 def make_project_frame() -> pd.DataFrame:
