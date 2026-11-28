@@ -263,7 +263,7 @@ def write_project_report(output_path: Path, result: TunedProjectResult, source: 
         f"- Calibration metrics: `{paths.calibration_metrics}`",
         f"- Model card: `{paths.model_card}`",
         f"- Data card: `{paths.data_card}`",
-        f"- Paper draft: `docs/school_project_arxiv_paper.md` and `paper/school_project_arxiv.tex`",
+        "- Paper draft: `docs/school_project_arxiv_paper.md` and `paper/school_project_arxiv.tex`",
         "",
         "## Academic integrity note",
         "This workflow reports generated artifacts from the local run. Do not edit metrics upward manually; rerun the workflow after changing data or features.",
