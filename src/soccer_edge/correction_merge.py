@@ -28,8 +28,12 @@ def merge_reviewed_corrections(
     merged = base.copy()
     target_map = correction_target_columns(corrections, corrected_prefix)
     indexed_corrections = corrections.set_index(key_columns, drop=False)
-    keep_mask = []
-    for idx, row in merged.iterrows():
+    keep_mask: list[bool] = []
+    # Collect positional updates first: ``.at`` is label-based, so a base with a
+    # duplicate index would apply one row's correction to every row sharing that
+    # label (and pandas 3 deprecates creating a new column through ``.at``).
+    updates: dict[str, list[tuple[int, object]]] = {}
+    for position, (_, row) in enumerate(merged.iterrows()):
         key = tuple(row[column] for column in key_columns)
         lookup_key = key[0] if len(key) == 1 else key
         if lookup_key not in indexed_corrections.index:
@@ -47,8 +51,14 @@ def merge_reviewed_corrections(
             for source_column, target_column in target_map.items():
                 value = correction_row[source_column]
                 if pd.notna(value):
-                    merged.at[idx, target_column] = value
-            merged.at[idx, "review_status"] = action
+                    updates.setdefault(target_column, []).append((position, value))
+            updates.setdefault("review_status", []).append((position, action))
+    for column, changes in updates.items():
+        if column not in merged.columns:
+            merged[column] = None
+        column_index = merged.columns.get_loc(column)
+        for position, value in changes:
+            merged.iat[position, column_index] = value
     return merged.loc[keep_mask].reset_index(drop=True)
 
 

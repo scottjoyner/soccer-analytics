@@ -23,6 +23,31 @@ def test_merge_reviewed_corrections_updates_and_drops() -> None:
     assert merged.iloc[0]["review_status"] == "correct"
 
 
+def test_merge_reviewed_corrections_with_duplicate_base_index() -> None:
+    # Stitched-together batches can repeat index labels: a correction must only
+    # touch the row it matches, not every row sharing that label.
+    base = pd.DataFrame(
+        [
+            {"crop_path": "a.jpg", "class_name": "player", "review_status": "pending"},
+            {"crop_path": "b.jpg", "class_name": "ball", "review_status": "pending"},
+        ],
+        index=[0, 0],
+    )
+    corrections = pd.DataFrame(
+        [{"crop_path": "a.jpg", "review_action": "drop", "corrected_class_name": "referee"}]
+    )
+    merged = merge_reviewed_corrections(base, corrections, key_columns=["crop_path"])
+    assert merged["crop_path"].tolist() == ["b.jpg"]
+    assert merged.iloc[0]["class_name"] == "ball"
+    assert merged.iloc[0]["review_status"] == "pending"
+
+    corrections.loc[0, "review_action"] = "correct"
+    merged = merge_reviewed_corrections(base, corrections, key_columns=["crop_path"])
+    assert merged["crop_path"].tolist() == ["a.jpg", "b.jpg"]
+    assert merged["class_name"].tolist() == ["referee", "ball"]
+    assert merged["review_status"].tolist() == ["correct", "pending"]
+
+
 def test_merge_reviewed_corrections_from_tables(tmp_path) -> None:
     base = tmp_path / "base.csv"
     corrections = tmp_path / "corrections.csv"
